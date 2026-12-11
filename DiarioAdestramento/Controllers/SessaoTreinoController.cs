@@ -35,13 +35,10 @@ public class SessaoTreinoController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<SessaoTreinoResponseDTO>> GetById(int id)
     {
-        if (id <= 0)
-            return BadRequest("Id inválido.");
+        
 
         var sessao = await _sessaoTreinoService.GetSessaoByIdAsync(id, AdestradorId);
-        if (sessao is null)
-            return NotFound($"Sessão com ID {id} não foi encontrada.");
-
+     
         return Ok(sessao);
     }
 
@@ -49,9 +46,8 @@ public class SessaoTreinoController : ControllerBase
     public async Task<ActionResult<CachorroComSessoesResponseDTO>> GetByCachorroId(
         int cachorroId, [FromQuery] SessoesParameters parametros)
     {
-        var (cachorro, metadata) = await _sessaoTreinoService.GetSessoesByCachorroIdAsync(cachorroId, parametros, AdestradorId);
-        if (cachorro is null)
-            return NotFound($"Cachorro com ID {cachorroId} não foi encontrado.");
+        var (cachorro, metadata) = 
+            await _sessaoTreinoService.GetSessoesByCachorroIdAsync(cachorroId, parametros, AdestradorId);
 
         Response.Headers.Append("X-Pagination", JsonSerializer.Serialize(metadata));
         return Ok(cachorro);
@@ -60,40 +56,24 @@ public class SessaoTreinoController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SessaoTreinoResponseDTO>> Create(CriarSessaoTreinoDto dto)
     {
-        if (dto is null)
-            return BadRequest("Dados inválidos.");
-
-        var (sessao, erro) = await _sessaoTreinoService.CreateSessaoAsync(dto, AdestradorId);
-        if (erro is not null)
-            return BadRequest(erro);
-
-        return CreatedAtAction(nameof(GetById), new { id = sessao!.Id }, sessao);
+       
+        var sessao = await _sessaoTreinoService.CreateSessaoAsync(dto, AdestradorId);
+        return CreatedAtAction(nameof(GetById), new { id = sessao.Id }, sessao);
     }
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<SessaoTreinoResponseDTO>> Update(int id, UpdateSessaoTreinoDTO dto)
     {
-        if (id <= 0)
-            return BadRequest("Id inválido.");
-        if (dto is null)
-            return BadRequest("Dados inválidos.");
-
         var sessaoAtualizada = await _sessaoTreinoService.UpdateSessaoAsync(id, dto, AdestradorId);
-        if (sessaoAtualizada is null)
-            return NotFound($"Sessão com ID {id} não foi encontrada.");
-
+        
         return Ok(sessaoAtualizada);
     }
 
     [HttpDelete("{id:int}")]
     public async Task<ActionResult<SessaoTreinoResponseDTO>> Delete(int id)
     {
-        if (id <= 0)
-            return BadRequest("Id inválido.");
-
-        var sessaoExcluida = await _sessaoTreinoService.DeleteSessaoAsync(id, AdestradorId);
-        if (sessaoExcluida is null)
-            return NotFound($"Sessão com ID {id} não foi encontrada.");
+        var sessaoExcluida = 
+            await _sessaoTreinoService.DeleteSessaoAsync(id, AdestradorId);
 
         return Ok(sessaoExcluida);
     }

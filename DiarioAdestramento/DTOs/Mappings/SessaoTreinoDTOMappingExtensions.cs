@@ -5,13 +5,8 @@ namespace DiarioAdestramento.DTOs.Mappings;
 
 public static class SessaoTreinoDTOMappingExtensions
 {
-    public static SessaoTreinoResponseDTO? ToSessaoTreinoResponseDTO(this SessaoTreino sessao)
+    public static SessaoTreinoResponseDTO ToSessaoTreinoResponseDTO(this SessaoTreino sessao)
     {
-        if (sessao is null)
-        {
-            return null;
-        }
-
         return new SessaoTreinoResponseDTO
         {
             Id = sessao.Id,
@@ -37,13 +32,9 @@ public static class SessaoTreinoDTOMappingExtensions
         };
     }
 
-    public static SessaoTreino? ToSessaoTreino(this CriarSessaoTreinoDto dto)
+    public static SessaoTreino ToSessaoTreino(this CriarSessaoTreinoDto dto)
     {
-        if (dto is null)
-        {
-            return null;
-        }
-
+        
         return new SessaoTreino
         {
             CachorroId = dto.CachorroId,
@@ -58,21 +49,10 @@ public static class SessaoTreinoDTOMappingExtensions
         };
     }
 
-    public static IEnumerable<SessaoTreinoResponseDTO> ToSessaoTreinoResponseDTOList(this IEnumerable<SessaoTreino> sessoes)
-    {
-        if (sessoes is null || !sessoes.Any())
-        {
-            return new List<SessaoTreinoResponseDTO>();
-        }
-
-        return sessoes
-            .Select(s => s.ToSessaoTreinoResponseDTO())
-            .Where(dto => dto is not null)
-            .Select(dto => dto!)
-            .ToList();
-    }
+    public static IEnumerable<SessaoTreinoResponseDTO> ToSessaoTreinoResponseDTOList(
+        this IEnumerable<SessaoTreino> sessoes)
+        => sessoes.Select(s => s.ToSessaoTreinoResponseDTO()).ToList();
 
    
-       
     
 }

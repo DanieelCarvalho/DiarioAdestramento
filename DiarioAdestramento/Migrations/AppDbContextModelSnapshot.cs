@@ -394,13 +394,13 @@ namespace DiarioAdestramento.Migrations
                     b.HasOne("DiarioAdestramento.Models.Cachorro", "Cachorro")
                         .WithMany("Sessao")
                         .HasForeignKey("CachorroId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("DiarioAdestramento.Models.Local", "Local")
                         .WithMany("Sessao")
                         .HasForeignKey("LocalId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Cachorro");

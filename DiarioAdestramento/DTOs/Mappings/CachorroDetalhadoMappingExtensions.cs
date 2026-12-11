@@ -7,13 +7,9 @@ public static class CachorroDetalhadoMappingExtensions
     // Recebe o cachorro e a lista de sessões separadamente, porque agora
     // vêm de duas consultas diferentes (CachorroRepository + SessaoTreinoRepository),
     // e não mais de cachorro.Sessao diretamente.
-    public static CachorroComSessoesResponseDTO? ToCachorroComSessoesResponseDTO(
+    public static CachorroComSessoesResponseDTO ToCachorroComSessoesResponseDTO(
         this Cachorro cachorro, IEnumerable<SessaoTreino> sessoes)
     {
-        if (cachorro is null)
-        {
-            return null;
-        }
 
         return new CachorroComSessoesResponseDTO
         {

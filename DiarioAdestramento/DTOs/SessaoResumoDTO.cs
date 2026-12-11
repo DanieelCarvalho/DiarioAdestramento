@@ -9,7 +9,7 @@ public class SessaoResumoDTO
     public DateTime Data { get; set; }
     public TimeSpan HoraInicio { get; set; }
     public TimeSpan HoraFim { get; set; }
-    public string OqueFoiTreinado { get; set; } = string.Empty;
+    public string? OqueFoiTreinado { get; set; } 
     public TempoResposta? TempoResposta { get; set; }
     public LocalResumoDTO? Local { get; set; }
 

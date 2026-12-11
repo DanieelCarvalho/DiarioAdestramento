@@ -6,7 +6,7 @@ namespace DiarioAdestramento.Repositories.Interfaces;
 public interface ISessaoTreinoRepository : IRepository<SessaoTreino>
 {
     
-    Task<SessaoTreino?> GetComDetalhesAsync(int id, string adestradorId);
+    Task<SessaoTreino> GetComDetalhesAsync(int id, string adestradorId);
 
     Task<PagedList<SessaoTreino>> GetAllComDetalhesAsync(SessoesParameters parametros, string adestradorId);
 

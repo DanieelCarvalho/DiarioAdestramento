@@ -1,8 +1,11 @@
 ﻿using DiarioAdestramento.DTOs;
 using DiarioAdestramento.DTOs.Mappings;
+using DiarioAdestramento.Exceptions;
 using DiarioAdestramento.Pagination;
 using DiarioAdestramento.Repositories.Interfaces;
 using DiarioAdestramento.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DiarioAdestramento.Services;
 
@@ -18,12 +21,7 @@ public class LocalService : ILocalService
     public async Task<IEnumerable<LocalResponseDTO>> GetTodosDoAdestradorAsync(string adestradorId)
     {
         var locais = await _repository.GetTodosDoAdestradorAsync(adestradorId);
-        if (locais == null) return null;
-        
-
-        var locaisDTO = locais.ToLocalResponseDTOList();
-
-        return locaisDTO;
+        return locais.ToLocalResponseDTOList();
 
     }
     public async Task<(IEnumerable<LocalResponseDTO> items, PaginationMetadata metadata)> GetPaginateLocaisAsync(
@@ -51,6 +49,7 @@ public class LocalService : ILocalService
     public async Task<LocalResponseDTO> CreatedLocalAsync(LocalCreatedDTO localCreated, string adestradorId)
     {
         var local = localCreated.ToLocal();
+        local.Id = 0;
         local.AdestradorId = adestradorId;
         await _repository.AddAsync(local);
         
@@ -61,41 +60,42 @@ public class LocalService : ILocalService
     public async Task<LocalResponseDTO> UpdateLocalAsync(LocalUpdateRequestDTO localDTO, 
                                                          string adestradorId)
     {
-        var localExistente = await _repository.GetPorIdEAdestradorAsync(localDTO.Id, adestradorId);
-        if (localExistente == null)
-        {
-            throw new Exception("Local não encontrado ou não pertence ao adestrador.");
-        }
+        var local = await _repository.GetPorIdEAdestradorAsync(localDTO.Id, adestradorId)
+                    ?? throw new NaoEncontradoException("Local não encontrado.");
 
-        var local = localDTO.ToLocalUpdadte();
+        local.Nome = localDTO.Name;
+        local.Latitude = localDTO.Latitude;
+        local.Longitude = localDTO.Longitude;
+        local.TipoDoLocal = localDTO.TipoDoLocal;
+        local.Obs = localDTO.Obs;
 
-        local.AdestradorId = adestradorId;
-        var localAtualizado = await _repository.UpdateAsync(local);
-
-
-        var localAtualizadoDTO = localAtualizado.ToLocalResponseDTO();
-        return localAtualizadoDTO;
+        var atualizado = await _repository.UpdateAsync(local);
+        return atualizado.ToLocalResponseDTO();
 
     }
     public async Task<LocalResponseDTO> DeleteLocalAsync(int id, string adestradorId)
     {
-        var localExistente = await _repository.GetPorIdEAdestradorAsync(id, adestradorId);
-        if (localExistente == null)
+        var local = await _repository.GetPorIdEAdestradorAsync(id, adestradorId)
+                    ?? throw new NaoEncontradoException("Local não encontrado.");
+
+        try
         {
-            throw new Exception("Local não encontrado ou não pertence ao adestrador.");
+            var localExcluido = await _repository.DeleteAsync(local);
+            return localExcluido.ToLocalResponseDTO();
         }
-        var local = await _repository.GetAsync(l => l.Id == id);
-
-        var LocalExcluido = await _repository.DeleteAsync(local);
-        var localExcluidoDTO = LocalExcluido.ToLocalResponseDTO();
-
-        return localExcluidoDTO;
-
+        catch (DbUpdateException excecao)
+            when (excecao.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            throw new ConflitoException(
+                "Não é possível excluir: o local é usado em sessões de treino.",
+                [new DetalheErro("id", "possui_sessoes")]);
+        }
     }
 
     public async Task<LocalResponseDTO> GetPorIdEAdestradorAsync(int id, string adestradorId)
     {
-       var local = await _repository.GetPorIdEAdestradorAsync(id, adestradorId);
+       var local = await _repository.GetPorIdEAdestradorAsync(id, adestradorId) 
+                   ?? throw new NaoEncontradoException("Local não encontrado.") ;
         if(local is null) return null;
 
         return local.ToLocalResponseDTO();

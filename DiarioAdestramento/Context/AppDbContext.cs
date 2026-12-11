@@ -20,20 +20,32 @@ public class AppDbContext : IdentityDbContext
         base.OnModelCreating(builder);
 
         builder.Entity<Cachorro>()
-    .HasOne<IdentityUser>()
-    .WithMany()
-    .HasForeignKey(c => c.AdestradorId)
-    .OnDelete(DeleteBehavior.Restrict);
+            .HasOne<IdentityUser>()
+            .WithMany()
+            .HasForeignKey(c => c.AdestradorId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<Local>()
             .HasOne<IdentityUser>()
             .WithMany()
             .HasForeignKey(l => l.AdestradorId)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.Entity<SessaoTreino>()
+            .HasOne(s => s.Local)
+            .WithMany(c => c.Sessao)
+            .HasForeignKey(s => s.LocalId)
+            .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.Entity<SessaoTreino>()
+            .HasOne(s => s.Cachorro)
+            .WithMany(l => l.Sessao)
+            .HasForeignKey(s => s.CachorroId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<SessaoTreino>()
-    .HasOne(s => s.RegistroClima)
-    .WithOne(r => r.Sessao)
-    .HasForeignKey<RegistroClima>(r => r.SessaoTreinoId);
+            .HasOne(s => s.RegistroClima)
+            .WithOne(r => r.Sessao)
+            .HasForeignKey<RegistroClima>(r => r.SessaoTreinoId);
     }
 }

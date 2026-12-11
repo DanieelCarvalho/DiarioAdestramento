@@ -4,6 +4,8 @@ using DiarioAdestramento.Pagination;
 using DiarioAdestramento.Repositories.Interfaces;
 using DiarioAdestramento.Services.Interfaces;
 using DiarioAdestramento.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DiarioAdestramento.Services;
 
@@ -92,10 +94,18 @@ public class CachorroService : ICachorroService
     {
         var cachorro = await _cachorroRepository.GetPorIdEAdestradorAsync(id, adestradorId) ??
                        throw new NaoEncontradoException("Cachorro não encontrado.");
-       
-
-        var cachorroExcluido = await _cachorroRepository.DeleteAsync(cachorro);
-        return cachorroExcluido.ToCachorroResponseDTO();
+        try
+        {
+            var cachorroExcluido = await _cachorroRepository.DeleteAsync(cachorro);
+            return cachorroExcluido.ToCachorroResponseDTO();
+        }
+        catch (DbUpdateException execao)
+            when (execao.InnerException is PostgresException {SqlState: PostgresErrorCodes.ForeignKeyViolation})
+        {
+                throw new ConflitoException(
+                    "Não é possível excluir: o cachorro possui sesões de treino.",
+                    [new DetalheErro("id", "possui_sessoes")]); 
+        }
     }
 
 
