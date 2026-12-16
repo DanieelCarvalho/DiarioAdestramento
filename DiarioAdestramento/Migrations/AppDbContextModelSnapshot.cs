@@ -17,7 +17,7 @@ namespace DiarioAdestramento.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -51,7 +51,7 @@ namespace DiarioAdestramento.Migrations
 
                     b.HasIndex("AdestradorId");
 
-                    b.ToTable("Cachorros");
+                    b.ToTable("Cachorros", (string)null);
                 });
 
             modelBuilder.Entity("DiarioAdestramento.Models.Local", b =>
@@ -86,7 +86,7 @@ namespace DiarioAdestramento.Migrations
 
                     b.HasIndex("AdestradorId");
 
-                    b.ToTable("Locais");
+                    b.ToTable("Locais", (string)null);
                 });
 
             modelBuilder.Entity("DiarioAdestramento.Models.RegistroClima", b =>
@@ -117,7 +117,7 @@ namespace DiarioAdestramento.Migrations
                     b.HasIndex("SessaoTreinoId")
                         .IsUnique();
 
-                    b.ToTable("RegistrosClima");
+                    b.ToTable("RegistrosClima", (string)null);
                 });
 
             modelBuilder.Entity("DiarioAdestramento.Models.SessaoTreino", b =>
@@ -161,7 +161,7 @@ namespace DiarioAdestramento.Migrations
 
                     b.HasIndex("LocalId");
 
-                    b.ToTable("SessoesTreino");
+                    b.ToTable("SessoesTreino", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
