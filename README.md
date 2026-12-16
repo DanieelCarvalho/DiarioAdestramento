@@ -19,69 +19,63 @@ O manual descreve que o condutor mantém um diário detalhado — o que foi trab
 
 ## O que o projeto faz
 
-- Cadastra cachorros e locais de treino (com latitude/longitude)
-- Registra sessões de treino: data, horário de início/fim, o que foi treinado, recompensa usada e tempo de resposta do cão
-- Busca automaticamente o clima histórico (temperatura, condição, vento, precipitação) do momento exato do início e do fim de cada sessão, via [Open-Meteo](https://open-meteo.com/)
-- Lista sessões de um cachorro específico, com paginação
+- Cadastra cachorros (com foto) e locais de treino (com latitude/longitude)
+- Registra sessões de treino: data, horários, o que foi treinado, recompensa e tempo de resposta
+- Busca automaticamente o clima histórico (temperatura, condição, vento, precipitação) do **meio** da sessão, via [Open-Meteo](https://open-meteo.com/); se o serviço falhar, a sessão é salva sem clima
+- Gera estatísticas por clima, por local e por evolução de comando
+- Cada adestrador só enxerga os próprios dados (autenticação com Bearer token)
 
 ## Stack técnica
 
-- **.NET** (ASP.NET Core Web API)
-- **Entity Framework Core** + **SQLite**
-- **Open-Meteo Historical Weather API** para dados de clima históricos
-- Documentação interativa via **Swagger**
-
-
+- ASP.NET Core Web API (.NET 8) com repositório, service e controller
+- Entity Framework Core + **PostgreSQL**
+- ASP.NET Core Identity (token Bearer nativo)
+- Open-Meteo Historical Weather API
+- Swagger
 
 ## Como rodar localmente
 
-### Pré-requisitos
-- .NET SDK instalado
-- (Opcional) Uma IDE como Visual Studio ou VS Code
-
-### Passos
+Pré-requisitos: .NET SDK 8, Docker e a ferramenta `dotnet-ef`.
 
 ```bash
 git clone https://github.com/DanieelCarvalho/DiarioAdestramento.git
-cd DiarioAdestramento
-```
+cd DiarioAdestramento/DiarioAdestramento
 
-Aplicar as migrations e criar o banco local (SQLite):
+# banco de dados
+docker run --name pg-diario -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=SUA_SENHA \
+  -e POSTGRES_DB=diarioadestramento -p 5432:5432 -v pgdata-diario:/var/lib/postgresql/data -d postgres:17
 
-```bash
+# connection string (fica fora do repositório)
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
+  "Host=localhost;Port=5432;Database=diarioadestramento;Username=postgres;Password=SUA_SENHA"
+
 dotnet ef database update
-```
-
-Rodar a aplicação:
-
-```bash
 dotnet run
 ```
 
-A documentação interativa (Swagger) fica disponível em `/swagger` assim que o projeto sobe, em ambiente de desenvolvimento.
+O Swagger fica em `http://localhost:5268/swagger`. Crie um usuário em `POST /register`, faça `POST /login` e use
+o `accessToken` no botão **Authorize** como `Bearer SEU_TOKEN`.
 
 ## Endpoints principais
 
-| Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/api/cachorro` | Lista cachorros (paginado) |
-| `GET` | `/api/cachorro/{id}` | Busca um cachorro específico |
-| `GET` | `/api/cachorro/{id}/sessoes` | Sessões de um cachorro, com dados de clima e local (paginado) |
-| `POST` | `/api/cachorro` | Cadastra um cachorro |
-| `GET` | `/api/local` | Lista locais de treino |
-| `POST` | `/api/local` | Cadastra um local (com latitude/longitude) |
-| `GET` | `/api/sessaotreino/{id}` | Detalhes completos de uma sessão (clima incluso) |
-| `POST` | `/api/sessaotreino` | Cria uma sessão — o clima do início e do fim é buscado automaticamente |
-| `PUT` | `/api/sessaotreino/{id}` | Atualiza campos de texto de uma sessão (não altera horário/local) |
-| `DELETE` | `/api/sessaotreino/{id}` | Remove uma sessão |
+| Recurso | Rotas |
+|---|---|
+| Conta | `POST /register`, `POST /login`, `POST /refresh` |
+| Cachorros | `GET/POST /api/cachorro`, `GET /api/cachorro/pagination`, `GET/PUT/DELETE /api/cachorro/{id}` |
+| Foto | `PUT/GET/DELETE /api/cachorro/{id}/foto` (JPG, PNG ou WebP, até 2 MB) |
+| Locais | `GET/POST /api/local`, `GET /api/local/pagination`, `GET/PUT/DELETE /api/local/{id}` |
+| Sessões | `GET/POST /api/sessaotreino`, `GET/PUT/DELETE /api/sessaotreino/{id}`, `GET /api/cachorro/{id}/sessoes` |
+| Estatísticas | `GET /api/estatistica/cachorro/{id}/clima`, `/local`, `/comando/{comando}` |
+
+Erros seguem um formato único: `{ "erro", "mensagem", "detalhes": [{ "campo", "regra" }] }`.
+Cachorros e locais com sessões não podem ser excluídos (409).
 
 ## Roadmap
 
-- [ ] Autenticação
-- [ ] Front-end (ASP.NET Core MVC)
-- [ ] Estatísticas: relação entre condição de clima e tempo de resposta do cão
-- [ ] Aplicativo (.NET MAUI), com câmera para fotos/vídeos das sessões
-
----
-
-Projeto pessoal, em desenvolvimento contínuo — este README será atualizado conforme novas features forem adicionadas.
+- [x] Autenticação e isolamento por adestrador
+- [x] Foto do cachorro
+- [x] Estatísticas por clima, local e comando
+- [ ] Publicação (Docker + banco na nuvem)
+- [ ] Interface web
+- [ ] Perfil de Tutor (acesso somente leitura por convite)
+- [ ] Relatórios

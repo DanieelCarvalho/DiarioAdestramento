@@ -46,14 +46,13 @@ public class LocalService : ILocalService
     }
   
 
-    public async Task<LocalResponseDTO> CreatedLocalAsync(LocalCreatedDTO localCreated, string adestradorId)
+    public async Task<LocalResponseDTO> CreatedLocalAsync(LocalCreatedDTO localCreated, 
+                                                          string adestradorId)
     {
         var local = localCreated.ToLocal();
         local.Id = 0;
         local.AdestradorId = adestradorId;
         await _repository.AddAsync(local);
-        
-
         return local.ToLocalCreatedDTO();
     }
 
@@ -96,7 +95,6 @@ public class LocalService : ILocalService
     {
        var local = await _repository.GetPorIdEAdestradorAsync(id, adestradorId) 
                    ?? throw new NaoEncontradoException("Local não encontrado.") ;
-        if(local is null) return null;
 
         return local.ToLocalResponseDTO();
     }

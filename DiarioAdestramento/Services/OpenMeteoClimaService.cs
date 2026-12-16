@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DiarioAdestramento.DTOs;
 using DiarioAdestramento.Models;
 using Microsoft.Extensions.Logging;
@@ -40,6 +41,8 @@ public class OpenMeteoClimaService : IClimaService
                     data, latitude, longitude);
                 return null;
             }
+            
+            
 
             // A API devolve uma lista com as 24 horas do dia (ex: "2026-07-09T10:00").
             // Precisamos achar o índice da hora que bate com o horário informado.
@@ -54,21 +57,25 @@ public class OpenMeteoClimaService : IClimaService
                 _logger.LogWarning("Horário {HoraAlvo} não encontrado na resposta do Open-Meteo", horaAlvo);
                 return null;
             }
+            
+            var temperatura = resposta.Hourly.Temperatura.ElementAtOrDefault(indice);
+            if (temperatura is null)
+            {
+                _logger.LogWarning("Open-Meteo sem temperatura para {HoraAlvo}", horaAlvo);
+                return null;
+            }
 
             return new ClimaResultadoDto
             {
-                TemperaturaCelsius = resposta.Hourly.Temperatura.ElementAtOrDefault(indice) ?? 0,
+                TemperaturaCelsius = temperatura.Value,
                 CondicaoTempo = MapearCondicao(resposta.Hourly.WeatherCode.ElementAtOrDefault(indice)),
                 Precipitacao = resposta.Hourly.Precipitacao.ElementAtOrDefault(indice),
                 VelocidadeVento = resposta.Hourly.VelocidadeVento.ElementAtOrDefault(indice)
             };
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            // Não deixamos uma falha na API externa derrubar o salvamento da sessão de treino.
-            // Quem chamar este método recebe null e decide como tratar (ex: salvar sessão sem clima).
-            _logger.LogError(
-                ex, "Falha ao consultar Open-Meteo para {Lat},{Lon} em {DataHora}",
+            _logger.LogError(ex, "Falha ao consultar Open-Meteo para {Lat},{Lon} em {DataHora}",
                 latitude, longitude, dataHora);
             return null;
         }

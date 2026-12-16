@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using System.Reflection;
+using DiarioAdestramento.Exceptions;
+using DiarioAdestramento.Models;
+using Microsoft.AspNetCore.Mvc;
 
 namespace DiarioAdestramento.Extensions.AppServicesExtensions;
 
@@ -103,8 +106,20 @@ public static class ServiceCollectionExtensions
     }
     public static WebApplicationBuilder AddControllers(this WebApplicationBuilder builder)
     {
-        builder.Services.AddControllers();
-  
+        builder.Services.AddControllers()
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                options.InvalidModelStateResponseFactory = contexto =>
+                {
+                    var detalhes = contexto.ModelState
+                        .Where(e => e.Value!.Errors.Count > 0)
+                        .SelectMany(e => e.Value!.Errors.Select(x => new DetalheErro(e.Key, x.ErrorMessage)))
+                        .ToList();
+
+                    return new BadRequestObjectResult(
+                        new ErroResponse("ValidacaoInvalida", "Dados inválidos", detalhes));
+                };
+            });
         return builder;
     }
 }

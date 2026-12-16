@@ -25,10 +25,10 @@ public class EstatisticaRepository : IEstatisticaRepository
             {
                 Condicao = g.Key,
                 TotalSessoes = g.Count(),
-                RespostasExcelentes = g.Count(r => r.Sessao.TempoResposta == TempoResposta.Excelente),
-                RespostasBoas = g.Count(r => r.Sessao.TempoResposta == TempoResposta.Bom),
-                RespostasRegulares  = g.Count(r => r.Sessao.TempoResposta == TempoResposta.Regular),
-                RespostasRuins = g.Count(r => r.Sessao.TempoResposta == TempoResposta.Ruim),
+                RespostasExcelentes = g.Count(r => r.Sessao!.TempoResposta == TempoResposta.Excelente),
+                RespostasBoas = g.Count(r => r.Sessao!.TempoResposta == TempoResposta.Bom),
+                RespostasRegulares  = g.Count(r => r.Sessao!.TempoResposta == TempoResposta.Regular),
+                RespostasRuins = g.Count(r => r.Sessao!.TempoResposta == TempoResposta.Ruim),
                 TemperaturaMedia = g.Average(r => r.TemperaturaCelsius)
             })
             .ToListAsync();

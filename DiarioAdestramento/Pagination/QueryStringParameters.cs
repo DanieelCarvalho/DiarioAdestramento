@@ -1,21 +1,18 @@
-﻿namespace DiarioAdestramento.Pagination;
-
-public abstract class QueryStringParameters
+﻿public abstract class QueryStringParameters
 {
-    const int maxPageSize = 50;
-    public int PageNumber { get; set; } = 1;
+    private const int MaxPageSize = 50;
+    private int _pageNumber = 1;
+    private int _pageSize = MaxPageSize;
 
-    private int _pageSize = maxPageSize;
+    public int PageNumber
+    {
+        get => _pageNumber;
+        set => _pageNumber = value < 1 ? 1 : value;
+    }
 
     public int PageSize
     {
-        get
-        {
-            return _pageSize;
-        }
-        set
-        {
-            _pageSize = (value > maxPageSize) ? maxPageSize : value;
-        }
+        get => _pageSize;
+        set => _pageSize = value < 1 ? 1 : Math.Min(value, MaxPageSize);
     }
 }

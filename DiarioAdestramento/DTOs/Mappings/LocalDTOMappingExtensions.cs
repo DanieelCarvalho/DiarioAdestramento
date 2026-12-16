@@ -5,10 +5,9 @@ namespace DiarioAdestramento.DTOs.Mappings;
 public static class LocalDTOMappingExtensions
 {
    
-    public static LocalResponseDTO? ToLocalCreatedDTO(this Local local)
+    public static LocalResponseDTO ToLocalCreatedDTO(this Local local)
     {
-        if(local is null) return null;
-
+       
         return new LocalResponseDTO
         {
             Id = local.Id,
@@ -21,9 +20,9 @@ public static class LocalDTOMappingExtensions
         };
     }
 
-    public static Local? ToLocal(this LocalCreatedDTO localCreatedDTO)
+    public static Local ToLocal(this LocalCreatedDTO localCreatedDTO)
     {
-        if(localCreatedDTO is null) return null;
+        
         return new Local
         {
             Id = localCreatedDTO.Id,
@@ -35,9 +34,9 @@ public static class LocalDTOMappingExtensions
         };
     }
 
-    public static Local? ToLocalUpdadte(this LocalUpdateRequestDTO localUpdateRequestDTO)
+    public static Local ToLocalUpdadte(this LocalUpdateRequestDTO localUpdateRequestDTO)
     {
-        if(localUpdateRequestDTO is null) return null;
+       
         return new Local
         {
             Id = localUpdateRequestDTO.Id,
@@ -46,9 +45,9 @@ public static class LocalDTOMappingExtensions
             Longitude = localUpdateRequestDTO.Longitude
         };
     }
-    public static LocalResponseDTO? ToLocalResponseDTO(this Local local)
+    public static LocalResponseDTO ToLocalResponseDTO(this Local local)
     {
-        if(local is null) return null;
+       
         return new LocalResponseDTO
         {
             Id = local.Id,
@@ -66,9 +65,9 @@ public static class LocalDTOMappingExtensions
         return locais.Select(local => local.ToLocalResponseDTO()!).ToList();
     }
 
-    public static LocalUpdateResponseDTO? ToLocalUpdateResponseDTO(this Local local)
+    public static LocalUpdateResponseDTO ToLocalUpdateResponseDTO(this Local local)
     {
-        if(local is null) return null;
+       
         return new LocalUpdateResponseDTO
         {
             Id = local.Id,
@@ -80,9 +79,9 @@ public static class LocalDTOMappingExtensions
         };
     }
 
-    public static LocalUpdateRequestDTO? ToLocalUpdateRequestDTO(this Local local)
+    public static LocalUpdateRequestDTO ToLocalUpdateRequestDTO(this Local local)
     {
-        if(local is null) return null;
+        
         return new LocalUpdateRequestDTO
         {
             Name = local.Nome,

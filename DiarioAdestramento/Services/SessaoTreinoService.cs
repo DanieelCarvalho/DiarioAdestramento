@@ -85,15 +85,19 @@ public class SessaoTreinoService : ISessaoTreinoService
         if (duracao.TotalMinutes <= 0 || duracao.TotalMinutes > 60) 
             throw new ValidacaoException( "A sessão de treino deve ter entre 1 e 60 minutos.",
                 [new DetalheErro("hora_fim", "duracao_deve_ser_entre_1_e_60_minutos")]);
+        
+        if (dto.Data.Date > DateTime.UtcNow.Date || dto.Data.Year < 2000)
+            throw new ValidacaoException("Dados inválidos",
+                [new DetalheErro("data", "data_invalida")]);
 
         var cachorro = await _cachorroRepository.GetAsync(c => c.Id == dto.CachorroId && c.AdestradorId == adestradorId) ??
                        throw new ValidacaoException("Cachorro informado não existe.",
-                           [new DetalheErro("cachorro_id", "não _encontrado")]);
+                           [new DetalheErro("cachorro_id", "não_encontrado")]);
      
 
         var local = await _localRepository.GetAsync(l => l.Id == dto.LocalId && l.AdestradorId == adestradorId) ??
                     throw new ValidacaoException("Local informado não existe.",
-                        [new DetalheErro("local_id", "não encontrado")]);
+                        [new DetalheErro("local_id", "não_encontrado")]);
 
         var sessao = dto.ToSessaoTreino();
 
