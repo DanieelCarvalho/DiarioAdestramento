@@ -1,6 +1,6 @@
-# 🐾 Diário de Adestramento
+# 🐕 DiarioAdestramento
 
-API em .NET para registrar sessões de adestramento canino — o que foi treinado, quanto tempo durou, onde aconteceu e qual era o clima no início e no fim do treino (buscado automaticamente).
+API REST em ASP.NET Core para registrar sessões de adestramento de cães, com clima do dia, estatísticas e autenticação por usuário. Projeto pessoal de estudo em C#/.NET.
 
 > Projeto pessoal em desenvolvimento, feito pra aprender e aplicar boas práticas de arquitetura em .NET na prática, com um caso de uso real.
 
@@ -19,23 +19,84 @@ O manual descreve que o condutor mantém um diário detalhado — o que foi trab
 
 ## O que o projeto faz
 
+- Cada adestrador cria sua conta e vê **apenas os seus dados** (autenticação com Bearer token)
 - Cadastra cachorros (com foto) e locais de treino (com latitude/longitude)
 - Registra sessões de treino: data, horários, o que foi treinado, recompensa e tempo de resposta
-- Busca automaticamente o clima histórico (temperatura, condição, vento, precipitação) do **meio** da sessão, via [Open-Meteo](https://open-meteo.com/); se o serviço falhar, a sessão é salva sem clima
+- Busca automaticamente o clima histórico (temperatura, condição, vento, precipitação) do **meio** da sessão, nas coordenadas do local, via [Open-Meteo](https://open-meteo.com/); se o serviço falhar, a sessão é salva sem clima
 - Gera estatísticas por clima, por local e por evolução de comando
-- Cada adestrador só enxerga os próprios dados (autenticação com Bearer token)
+
+> O clima registrado é o do lugar (as condições ao ar livre nas coordenadas do local). Em locais fechados, ele não representa a temperatura interna.
 
 ## Stack técnica
 
-- ASP.NET Core Web API (.NET 8) com repositório, service e controller
+- ASP.NET Core Web API (.NET 10) com repositório, service e controller
 - Entity Framework Core + **PostgreSQL**
 - ASP.NET Core Identity (token Bearer nativo)
 - Open-Meteo Historical Weather API
 - Swagger
+- Docker, Docker Compose e GitHub Actions
 
-## Como rodar localmente
+## Como rodar (a forma mais rápida: Docker)
 
-Pré-requisitos: .NET SDK 8, Docker e a ferramenta `dotnet-ef`.
+Você só precisa do [Docker](https://docs.docker.com/get-docker/) instalado.
+
+```bash
+git clone https://github.com/DanieelCarvalho/DiarioAdestramento.git
+cd DiarioAdestramento
+docker compose up
+```
+
+O Compose baixa a imagem publicada ([`daniellcarvalho/diario-adestramento`](https://hub.docker.com/r/daniellcarvalho/diario-adestramento)) e o PostgreSQL, cria o banco e aplica as migrations sozinho. Depois abra o Swagger em **http://localhost:8080/swagger**.
+
+- Para parar e apagar os dados de teste: `docker compose down -v`
+- Para construir a imagem a partir do código-fonte em vez de baixá-la: `docker compose up --build`
+- A senha do banco no Compose (`postgres`) é só para teste local. Para trocá-la: `POSTGRES_PASSWORD=outra docker compose up`
+
+> A imagem é construída e publicada automaticamente pelo GitHub Actions a cada push na `main`.
+
+## Como usar a API
+
+1. No Swagger, crie um usuário em `POST /register` (senha com no mínimo 6 caracteres, com maiúscula, minúscula, número e símbolo).
+2. Faça `POST /login` e copie o `accessToken`.
+3. Clique em **Authorize** e informe `Bearer SEU_TOKEN`.
+4. Cadastre um cachorro, um local e registre uma sessão.
+
+## Endpoints principais
+
+| Recurso | Rotas |
+|---|---|
+| Conta | `POST /register`, `POST /login`, `POST /refresh` |
+| Cachorros | `GET/POST /api/cachorro`, `GET /api/cachorro/pagination`, `GET/PUT/DELETE /api/cachorro/{id}` |
+| Foto | `PUT/GET/DELETE /api/cachorro/{id}/foto` (JPG, PNG ou WebP, até 2 MB) |
+| Locais | `GET/POST /api/local`, `GET /api/local/pagination`, `GET/PUT/DELETE /api/local/{id}` |
+| Sessões | `GET/POST /api/sessaotreino`, `GET/PUT/DELETE /api/sessaotreino/{id}`, `GET /api/cachorro/{id}/sessoes` |
+| Estatísticas | `GET /api/estatistica/cachorro/{id}/clima`, `/local`, `/comando/{comando}` |
+
+Todas as rotas, exceto as de conta, exigem token.
+
+## Erros
+
+Todos os erros seguem um formato único:
+
+```json
+{
+  "erro": "ValidacaoInvalida",
+  "mensagem": "Dados inválidos",
+  "detalhes": [{ "campo": "nome", "regra": "obrigatorio" }]
+}
+```
+
+| Status | Quando |
+|---|---|
+| 400 | Dados inválidos |
+| 404 | Não encontrado (ou pertence a outro usuário) |
+| 409 | Conflito: cachorros e locais com sessões não podem ser excluídos |
+| 422 | Regra de negócio violada |
+| 500 | Erro interno (sem detalhes técnicos na resposta) |
+
+## Desenvolvimento local (API fora do Docker)
+
+Pré-requisitos: SDK do .NET 10, Docker (para o banco) e a ferramenta `dotnet-ef`.
 
 ```bash
 git clone https://github.com/DanieelCarvalho/DiarioAdestramento.git
@@ -53,29 +114,34 @@ dotnet ef database update
 dotnet run
 ```
 
-O Swagger fica em `http://localhost:5268/swagger`. Crie um usuário em `POST /register`, faça `POST /login` e use
-o `accessToken` no botão **Authorize** como `Bearer SEU_TOKEN`.
+O Swagger fica em `http://localhost:5268/swagger`. A connection string fica em *user-secrets* no desenvolvimento e em variável de ambiente (`ConnectionStrings__DefaultConnection`) em produção, nunca em arquivo versionado.
 
-## Endpoints principais
+## Estrutura
 
-| Recurso | Rotas |
-|---|---|
-| Conta | `POST /register`, `POST /login`, `POST /refresh` |
-| Cachorros | `GET/POST /api/cachorro`, `GET /api/cachorro/pagination`, `GET/PUT/DELETE /api/cachorro/{id}` |
-| Foto | `PUT/GET/DELETE /api/cachorro/{id}/foto` (JPG, PNG ou WebP, até 2 MB) |
-| Locais | `GET/POST /api/local`, `GET /api/local/pagination`, `GET/PUT/DELETE /api/local/{id}` |
-| Sessões | `GET/POST /api/sessaotreino`, `GET/PUT/DELETE /api/sessaotreino/{id}`, `GET /api/cachorro/{id}/sessoes` |
-| Estatísticas | `GET /api/estatistica/cachorro/{id}/clima`, `/local`, `/comando/{comando}` |
+```
+Controllers/   → recebem a requisição HTTP
+Services/      → regras de negócio (lançam exceções tipadas)
+Repositories/  → acesso ao banco (EF Core)
+Models/        → entidades
+DTOs/          → contratos de entrada e saída
+Middlewares/   → tratamento centralizado de erros
+```
 
-Erros seguem um formato único: `{ "erro", "mensagem", "detalhes": [{ "campo", "regra" }] }`.
-Cachorros e locais com sessões não podem ser excluídos (409).
+## Segurança
+
+- O dono dos dados vem sempre do token, nunca do corpo da requisição.
+- Acessar dado de outro usuário responde 404, igual a "não existe".
+- Fotos limitadas a 2 MB, com o tipo verificado pelo conteúdo do arquivo.
 
 ## Roadmap
 
 - [x] Autenticação e isolamento por adestrador
 - [x] Foto do cachorro
 - [x] Estatísticas por clima, local e comando
-- [ ] Publicação (Docker + banco na nuvem)
+- [x] Tratamento de erros centralizado
+- [x] Docker, Compose e publicação automática da imagem
+- [ ] Banco na nuvem e hospedagem
+- [ ] Testes automatizados
 - [ ] Interface web
 - [ ] Perfil de Tutor (acesso somente leitura por convite)
 - [ ] Relatórios
